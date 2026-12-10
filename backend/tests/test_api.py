@@ -65,5 +65,12 @@ def test_dashboard_ui_is_served_and_renders_untrusted_text_safely():
     assert r.status_code in (302, 307) and r.headers["location"] == "/ui/"
     page = c.get("/ui/")
     assert page.status_code == 200 and "AI NOC Agent" in page.text
-    assert "innerHTML" not in page.text.replace("everything is rendered with textContent", ""), "untrusted log text must never go through innerHTML"
-    assert "outerHTML" not in page.text and "document.write" not in page.text
+    # the page is split into assets: every one of them must be served, and none may use an HTML-injecting API
+    assets = ["styles.css", "icons.js", "content.js", "app.js"]
+    for name in assets:
+        assert f'"{name}"' in page.text, f"index.html must reference {name}"
+    for name in ["index.html", *assets]:
+        body = c.get("/ui/" + ("" if name == "index.html" else name))
+        assert body.status_code == 200, name
+        for banned in ("innerHTML", "outerHTML", "document.write", "insertAdjacentHTML", "eval("):
+            assert banned not in body.text, f"{name} uses {banned}: untrusted log text must never be parsed as HTML"
