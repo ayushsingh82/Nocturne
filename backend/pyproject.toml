@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "httpx"]
+dev = ["pytest", "httpx", "moto"]   # moto: AWS emulator used by the AWS target, DynamoDB and script tests
 
 [build-system]
 requires = ["hatchling"]
