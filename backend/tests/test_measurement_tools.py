@@ -101,3 +101,41 @@ def test_register_from_stacks_refuses_bad_deployments():
     with pytest.raises(SystemExit, match="missing outputs"):
         rfs.body("acme", {"ReadRoleArn": "r"}, "us-east-1")
     assert rfs.api_key({"ApiUrl": "u"}, None, "") == "", "plaintext-key deployment: caller must pass --key"
+
+
+def load_script(name):
+    # fresh module object per call (the monkeypatching test must not leak into the others); file is always scripts/<name>.py
+    spec = importlib.util.spec_from_file_location(name + "_copy", pathlib.Path(__file__).resolve().parents[2] / "scripts" / f"{name}.py")
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
+def _summary(note="measured manually (3 runs)", resolved=4):
+    return {"counts": {"resolved": resolved, "escalated": 1, "rejected": 0}, "mttr_seconds": {"mean": 120.0},
+            "agent_time_seconds_mean": 45.0, "baseline": {"mttr_minutes": 38.0, "sources": {"acme-retail": note}},
+            "rates": {"verified_fix_rate": 1.0, "sla_compliance": 0.75}}
+
+
+def test_submission_table_accepts_only_live_measured_data():
+    st = load_script("submission_table")
+    assert st.problems(_summary(), {"data_source": "live"}, 3) == []
+    table = st.render(_summary())
+    assert "2280 s" in table and "120 s" in table and "n=4" in table and "measured manually (3 runs)" in table
+    sim = st.problems(_summary(), {"data_source": "simulated"}, 3)
+    assert any("simulator" in p for p in sim)
+    est = st.problems(_summary(note="configured estimate (record manual runs to replace it)"), {"data_source": "live"}, 3)
+    assert any("estimate" in p for p in est)
+    few = st.problems(_summary(resolved=1), {"data_source": "live"}, 3)
+    assert any("only 1 resolved" in p for p in few)
+
+
+def test_submission_table_cli_refuses_with_exit_1_and_force_stamps_output(monkeypatch, capsys):
+    st = load_script("submission_table")
+    monkeypatch.setattr(st, "get", lambda a, path: {"counts": {"resolved": 0, "escalated": 0, "rejected": 0}, "mttr_seconds": {"mean": None},
+                                                    "agent_time_seconds_mean": None, "baseline": {"mttr_minutes": None, "sources": {}},
+                                                    "rates": {"verified_fix_rate": None, "sla_compliance": None}}
+                        if "summary" in path else {"data_source": "simulated"})
+    assert st.main(["--api", "http://x"]) == 1
+    assert "NOT READY" in capsys.readouterr().err
+    assert st.main(["--api", "http://x", "--force"]) == 0
+    assert "NOT FOR SUBMISSION" in capsys.readouterr().out
