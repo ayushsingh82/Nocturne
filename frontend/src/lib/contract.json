@@ -1,0 +1,17 @@
+{
+  "_comment": "Fields the frontend reads from each API response. backend/tests/test_frontend_contract.py checks the real API still returns every one. If you add a field to src/lib/types.ts that the UI reads, add it here too.",
+  "incident": ["id", "customer_id", "title", "alert", "severity", "root_cause", "confidence", "evidence", "proposal", "status", "detected_at", "approved_by", "action_result", "verified", "summary", "memory_hit_id"],
+  "alert": ["alarm_name"],
+  "proposal": ["action", "target_resource", "rationale", "risk"],
+  "detail": ["incident", "durations", "timeline", "audit"],
+  "durations": ["mttr_seconds", "agent_time_seconds", "approval_wait_seconds"],
+  "event": ["ts", "actor", "kind", "summary", "duration_ms"],
+  "summary": ["counts", "mttr_seconds", "agent_time_seconds_mean", "approval_wait_seconds_mean", "impact", "rates", "data_source"],
+  "counts": ["total", "open", "awaiting_approval", "resolved", "escalated", "rejected"],
+  "impact": ["time_saved_hours", "estimated_cost_avoided"],
+  "rates": ["automation_rate", "sla_compliance", "memory_assisted"],
+  "customer": ["id", "name", "tier", "sla_resolution_minutes"],
+  "report": ["customer", "headline", "incidents", "data_source"],
+  "headline": ["incidents_handled", "resolved_automatically_with_approval", "needed_engineer", "sla_compliance", "mean_time_to_resolve_seconds", "engineer_hours_saved", "estimated_cost_avoided"],
+  "report_incident": ["when", "status", "summary"]
+}
