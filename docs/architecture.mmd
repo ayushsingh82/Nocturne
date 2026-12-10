@@ -1,0 +1,36 @@
+flowchart LR
+  subgraph CUST["Customer AWS account (one per customer)"]
+    APP["ECS Fargate service<br/>(sample app + ALB)"]
+    CWA["CloudWatch alarms<br/>noc-service-*"]
+    EB["EventBridge rule"]
+    FWD["Forwarder Lambda"]
+    RR["IAM role noc-read<br/>(read-only)"]
+    RW["IAM role noc-write<br/>(3 ECS actions)"]
+    APP -- "metrics, logs" --> CWA
+    CWA -- "ALARM" --> EB --> FWD
+  end
+
+  subgraph MSP["MSP AWS account (control plane)"]
+    API["NOC API (FastAPI) on Fargate + ALB"]
+    WF["Incident workflow<br/>(state machine)"]
+    subgraph AG["Strands agents on Amazon Bedrock"]
+      TR["Triage"] --> IN["Investigator<br/>(read-only tools)"] --> RM["Remediator<br/>(proposes only)"] --> RP["Reporter"]
+    end
+    POL["Policy engine<br/>allow-list, blast radius, approval"]
+    MEM["Memory<br/>local + AgentCore Memory"]
+    DB[("Incidents + event log<br/>DynamoDB (SQLite locally)")]
+    DEVOPS["AWS DevOps Agent (optional)<br/>triggered via webhook, parallel"]
+    AN["Analytics -> dashboard API"]
+    API --> WF --> AG
+    WF --> POL
+    WF <--> MEM
+    WF --> DB --> AN
+    WF -. "parallel trigger" .-> DEVOPS
+  end
+
+  HUMAN(["Human engineer<br/>approve / reject"])
+  FWD -- "POST /api/alerts" --> API
+  IN -. "assume role (ExternalId)" .-> RR
+  WF -- "after approval only" --> RW
+  HUMAN -- "approve" --> API
+  AN --> DASH["Dashboard UI + customer report<br/>(served by the API)"]

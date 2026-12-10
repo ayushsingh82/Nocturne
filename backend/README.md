@@ -1,4 +1,4 @@
-# AI NOC Agent: backend
+# Nocturne: backend (AI NOC Agent)
 
 Autonomous incident response for an MSP. Alert in, triage, memory recall, root cause, proposed fix, policy check, **human approval**, execute, verify, report, learn.
 

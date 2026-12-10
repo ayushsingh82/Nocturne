@@ -6,7 +6,7 @@ Deadline: 11 Dec 2026, 20:00 UTC.
 
 ## Progress tracker (updated 10 Dec 2026)
 
-Overall: about **55% done**. All the code and documents that can be written without AWS access exist and are tested offline. **Nothing has been deployed or run on real AWS**, so every item that needs a live system is still open. Deadline: 11 Dec 2026, 20:00 UTC.
+Overall: about **70% done**. Everything that can be written and checked without AWS access now exists. **Nothing has been deployed or run on real AWS**, so every item that needs a live system is still open. Deadline: 11 Dec 2026, 20:00 UTC.
 
 Rough weighting: backend core 35%, AWS integration and deployment 25%, UI 10%, measurement 5%, Frontier Agents 5%, submission pack 20%.
 
@@ -14,16 +14,16 @@ Rough weighting: backend core 35%, AWS integration and deployment 25%, UI 10%, m
 
 | Phase | Status | Done | Left |
 |---|---|---|---|
-| 0. Pre-flight | **Not started, blocks everything** | Nothing confirmed | Eligibility (MSP or APN), $200 credits, private repo shared with `testing@devpost.com` and `aws-msp@amazon.com`, AWS CLI and credentials, Bedrock model access, Docker daemon running for deploy |
-| 1. Target environment | Written, not deployed | Simulator; `targets/aws.py`; **sample app** with real faults (`sample-app/`); **CDK customer stack** (service, alarms, alert forwarder, read and write roles); `scripts/inject.py` | Deploy, run the faults for real, fix whatever breaks |
-| 2. Event pipeline | Written, not deployed | Ingest API, event log, **alarm to EventBridge to Lambda forwarder** | Deploy and confirm an alarm reaches the API; DynamoDB instead of SQLite (optional) |
-| 3. Core agents | Done offline, unproven on Bedrock | 4 agents, Strands wiring, read-only tools, fallback on model failure | Run against a real Bedrock model, verify the model id, judge output quality |
+| 0. Pre-flight | **Mostly yours to do; blocks everything** | `scripts/preflight.py` reports exactly which prerequisite fails and how to fix it (run here: credentials missing; node, npx, uv, docker CLI present) | Eligibility (MSP or APN), $200 credits, private repo shared with `testing@devpost.com` and `aws-msp@amazon.com`, AWS CLI and credentials, Bedrock model access, Docker daemon running for deploy |
+| 1. Target environment | Written, not deployed | Simulator; `targets/aws.py`; sample app with real faults; CDK customer stack (service, alarms, forwarder, roles); `scripts/inject.py` | Deploy, run the faults for real, fix whatever breaks |
+| 2. Event pipeline and state | Written, not deployed | Ingest API; alarm to EventBridge to Lambda forwarder; **DynamoDB store** (`store_dynamodb.py`, runs the whole workflow and analytics suites on both stores) and its CDK table | Deploy and confirm an alarm reaches the API |
+| 3. Core agents | Done offline, unproven on Bedrock | 4 agents, Strands wiring, read-only tools, fallback on model failure; `scripts/eval_agents.py` scores 6 scenarios incl. 2 misleading (offline rules 6/6, which only validates the rules); `scripts/smoke_aws.py --check-model` checks the model id | Run both against a real Bedrock model and read the result |
 | 4. Control and safety | Done | Approval gate, policy engine, allow-list, atomic one-time approval, async execute and verify, escalation on failure, audit trail | Confirm the IAM roles work in a real account |
-| 5. Memory and multi-tenant | Written, not deployed | Local memory; **AgentCore Memory adapter** (`memory_agentcore.py`, best-effort, tested with a stub); `scripts/create_agentcore_memory.py`; per-customer roles | Create the memory, confirm namespace and retrieval on real AgentCore |
-| 6. Frontier Agents | Not started | Nothing | Check access first; DevOps Agent as a tool if available |
-| 7. Hosting and UI | Hosting written, UI skipped | **MSP CDK stack** (API on Fargate + ALB, task role); `backend/Dockerfile`; all dashboard endpoints | Deploy; UI is not built (you asked to leave it); HTTPS |
-| 8. Measurement | Tools ready, no data | `scripts/measure.py`, baselines endpoint, `scripts/inject.py` | Time manual fixes, run each fault with the agent several times on live AWS |
-| 9. Submission pack | Drafts written | `docs/HLD.md`, `docs/architecture.mmd`, `docs/DEPLOY.md`, `docs/DEMO.md`, `docs/SUBMISSION.md` | Export the diagram to an image, fill every TODO with real numbers, record and upload the video, submit |
+| 5. Memory, multi-tenant and AgentCore Runtime | Written, not deployed | Local memory; AgentCore Memory adapter (stub-tested); `scripts/create_agentcore_memory.py`; per-customer roles; **AgentCore Runtime entrypoint tested through its real `/ping` and `/invocations` contract locally, clean errors on bad input, deploy route documented that needs no local Docker** | Create the memory, deploy the runtime, confirm on real AgentCore |
+| 6. Frontier Agents | Partly done | **DevOps Agent trigger** (`devops_agent.py`): signed webhook per the AWS docs, best-effort, tested with a fake transport | Create an Agent Space and webhook, test for real. Results cannot be fetched (docs describe no API), so it is not consumed. Kiro and Security Agent not integrated |
+| 7. Hosting and UI | Written, not deployed | MSP CDK stack (API on Fargate + ALB, DynamoDB, task role, **optional HTTPS via ACM certificate**); backend wheel builds and runs from a clean venv with the UI included (the Docker build's critical step, verified without Docker); **Next.js product UI in `frontend/`** (landing, approval queue with a named-approver dialog, KPIs, timeline, audit, customer report, tracks, build overview, honest service status) proxying to the API; plus a smaller built-in console at `/ui/` as a Node-free fallback; Next.js UI checked end to end in real headless Chrome | Deploy the frontend (Amplify or ECS, untested); Safari/Firefox; HTTPS |
+| 8. Measurement | Tools ready, no data | `scripts/measure.py`, `scripts/baseline_timer.py` (stopwatch for manual fixes), baselines endpoint, `scripts/inject.py`, `scripts/demo_run.py` for rehearsal | Time manual fixes, run each fault with the agent several times on live AWS |
+| 9. Submission pack | Drafts written | `docs/HLD.md`, `docs/architecture.mmd` and **`docs/architecture.svg`** (exported image), `docs/DEPLOY.md`, `docs/DEMO.md`, `docs/SUBMISSION.md` | Fill every TODO with real numbers, record and upload the video, submit |
 
 ### By deliverable
 
@@ -33,50 +33,58 @@ Rough weighting: backend core 35%, AWS integration and deployment 25%, UI 10%, m
 | AWS AI service used | Code uses Bedrock, Strands, AgentCore Memory; none run on AWS yet |
 | Text description | Draft in `docs/SUBMISSION.md`, results are TODOs |
 | Deployed public URL | Not started (stacks written, not deployed) |
-| Code repo (private, shared with both emails) | Code exists locally, no repo created or shared |
+| Code repo (private, shared with both emails) | Pushed to GitHub in batches (see `COMMIT_PLAN.md`); root `README.md` written; visibility and sharing not checked |
 | Demo video (about 3 minutes, public) | Script in `docs/DEMO.md`, not recorded |
-| Architecture diagram | Mermaid source in `docs/architecture.mmd`, not exported to an image |
+| Architecture diagram | **Done**: `docs/architecture.svg` (source `architecture.mmd`) |
 | HLD doc | Draft in `docs/HLD.md`, results section is TODO |
 
-### What exists
+### What exists and how it was checked
 
 | Area | Where | Verified how |
 |---|---|---|
-| Backend (models, workflow, agents, policy, tracking, analytics, API) | `backend/src/noc/` | 37 tests, offline |
-| AWS target | `backend/src/noc/targets/aws.py` | moto emulator only |
-| AgentCore Memory adapter | `backend/src/noc/memory_agentcore.py` | stub client only |
-| Sample app | `sample-app/app.py` | run locally: endpoints, leak growth and metric lines checked |
-| CDK stacks (customer and MSP) | `infra/` | `cdk synth` succeeds, 6 tests on the synthesized templates |
+| Backend (models, workflow, agents, policy, tracking, analytics, API) | `backend/src/noc/` | 87 tests, offline (incl. a contract test against the frontend); agent prompts hardened against instructions injected via logs (tested); workflow and analytics suites run on SQLite and DynamoDB (moto) |
+| AgentCore Runtime entrypoint | `backend/agentcore_app.py` | via `/ping` and `/invocations` locally (3 tests); not deployed |
+| Backend packaging | `backend/pyproject.toml` | wheel built, installed in a clean venv, API and UI served from it |
+| Pre-flight, smoke, register and one-command deploy tools | `scripts/preflight.py`, `smoke_aws.py`, `register_from_stacks.py` (reads CloudFormation outputs), `submission_table.py` (Devpost results table; refuses simulated data, estimated baselines or fewer than 3 resolved incidents), `deploy.sh` (chains pre-flight, deploy, register, smoke; syntax-checked only) | against moto and a local stack; real run needs credentials |
+| AWS target | `targets/aws.py` | moto emulator only |
+| DynamoDB store | `store_dynamodb.py` | moto emulator only |
+| AgentCore Memory adapter | `memory_agentcore.py` | stub client only |
+| DevOps Agent trigger | `devops_agent.py` | fake transport; request format checked against the AWS docs |
+| Next.js frontend | `frontend/` | strict type check, production build, 9 tests (proxy, formatting, no raw-HTML APIs); standalone server run as the container would; `scripts/e2e_local.sh`: API + frontend + real headless Chrome, 13 checks (approve dialog, audit actor, verified fix, report, markup rendered as text) |
+| Built-in console | `backend/src/noc/api/ui/` | jsdom against a live local server (8 checks) and real Chrome screenshots |
+| Sample app | `sample-app/app.py` | run locally: endpoints, real leak growth, metric lines |
+| CDK stacks | `infra/` | `cdk synth` succeeds (4 stacks incl. the Next.js frontend), 16 tests on the templates, every image pinned to linux/amd64 (incl. optional HTTPS, API key generated in Secrets Manager and never in the template) |
 | Alert forwarder Lambda | `infra/lambda/forwarder.py` | 2 unit tests |
-| Scripts | `scripts/` | `measure.py` run against a local server; `inject.py` bad-deploy logic on moto |
-| Docs | `docs/`, `backend/README.md`, `backend/docs/aws-setup.md` | read-through only |
+| Scripts | `scripts/` | `measure.py` against a local server; `inject.py` bad-deploy logic on moto |
+| Diagram | `docs/architecture.svg` | rendered and inspected |
 
 ### Known gaps and risks
 
 | Item | Impact | Action |
 |---|---|---|
 | No AWS credentials or CLI on this machine | Blocks every deploy and live test | Phase 0 |
-| Docker daemon was not running; the backend and sample-app images have never been built | CDK deploy builds both images and could fail | Start Docker only when you are ready to deploy |
+| Docker daemon was not running; the backend and sample-app images have never been built | CDK deploy builds both and could fail | Start Docker only when ready to deploy |
 | Bedrock mode never run against a real model; model id is a placeholder | Agent quality unknown; wrong id silently falls back to rules | Test first thing after credentials |
-| Real AWS behaviour unproven: IAM policies, alarm latency, ECS rollouts, `inject.py` load model | The demo may need debugging | Budget real time for it |
-| Simulated numbers are not real impact | Cost and time saved look inflated | Dashboard shows `data_source`; use live runs only |
-| Frontier Agents access unverified | Special prize likely out of reach | Check in phase 0 |
+| Real AWS behaviour unproven: IAM, alarm latency, ECS rollouts, DynamoDB, `inject.py` load model | The demo may need debugging | Budget real time for it |
+| Simulated numbers are not real impact | Cost and time saved look inflated | UI and API show `data_source`; use live runs only |
+| DevOps Agent results not retrievable | Frontier prize claim is weak | Describe it honestly as a parallel trigger |
 | Eligibility unconfirmed | May rule you out | Check the Rules tab |
-| SQLite on one Fargate task | Data lost on redeploy | Acceptable for a demo; DynamoDB later |
-| HTTP only | Not production-grade | ACM certificate and HTTPS listener |
+| One API task only | Approval claim lock is in-process | Keep desired count at 1 |
+| HTTP unless a certificate is given | Not production-grade by default | Pass `-c certificate_arn` and `-c domain_name` (see `docs/DEPLOY.md`) |
+| The AgentCore starter-toolkit CLI says it is no longer supported | The documented deploy commands may change | Check the new `@aws/agentcore` CLI's `--help` before deploying the runtime |
+| Mermaid CLI render was blocked by a permission check | None: the SVG was drawn directly | Optional: render `architecture.mmd` at mermaid.live |
 
 ### Next steps (in order)
 
 | # | Task | Needs |
 |---|---|---|
-| 1 | Phase 0: eligibility, credits, repo shared, AWS CLI and credentials, Bedrock model enabled | You |
+| 1 | Phase 0: eligibility, credits, repo visibility and sharing, AWS CLI and credentials, Bedrock model enabled; then `python scripts/preflight.py` | You |
 | 2 | Start Docker, bootstrap CDK, deploy per `docs/DEPLOY.md`, register customers | Credentials, Docker |
-| 3 | Run a real fault end to end; fix what breaks (roles, alarms, forwarder, model id) | Deployed stacks |
-| 4 | Create AgentCore Memory and set `NOC_MEMORY_ID` | Credentials |
+| 3 | `python scripts/smoke_aws.py --check-model`, then a real fault end to end; fix what breaks (roles, alarms, forwarder, model id) | Deployed stacks |
+| 4 | Create AgentCore Memory and set `NOC_MEMORY_ID`; optionally create a DevOps Agent webhook | Credentials |
 | 5 | Measure manual baselines and 3 or more agent runs per fault | Live system |
-| 6 | Fill `docs/HLD.md` and `docs/SUBMISSION.md`, export the diagram | Real numbers |
+| 6 | Fill `docs/HLD.md` and `docs/SUBMISSION.md` with real numbers | Real numbers |
 | 7 | Record the video, upload to YouTube, submit on Devpost | Everything above |
-| 8 | Optional if time: minimal UI, Frontier Agents | Access, time |
 
 ## Concept
 
