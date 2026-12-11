@@ -52,3 +52,10 @@ Manager, which lets anyone with the URL approve fixes, so use it only for a sand
 `NOC_API_URL` must be reachable from wherever the Next.js server runs, not from the browser.
 
 The Python API still serves a smaller built-in console at `/ui/` with no Node needed. Use it as the fallback.
+
+## Pages
+
+| Route | What it is |
+|---|---|
+| `/` | Product landing page |
+| `/app` | Dashboard with a sidebar: Overview, Approvals, Incidents, Customers, Reports, Simulator, Settings |

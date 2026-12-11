@@ -26,6 +26,11 @@ try {
   check("proxy reaches the API and starts an incident", !!fault.incident_id, fault.incident_id);
 
   await send("Page.enable"); await send("Page.navigate", { url: `${APP}/` });
+  check("landing page shows the product and links to the app", await until(`document.querySelector('h1')?.textContent.includes('night shift') && !!document.querySelector('header a[href="/app"]')`));
+  await ev(`document.querySelector('header a[href="/app"]').click()`);
+  check("Open app leads to the dashboard with a sidebar", await until(`location.pathname === '/app' && document.querySelectorAll('aside .side a').length === 7`));
+  const go = async (path) => { await ev(`document.querySelector('aside .side a[href="${path}"]').click()`); return until(`location.pathname === '${path}'`); };
+  await go('/app/approvals');
   check("approval card renders from live data", await until(`!!document.querySelector('.prod .buy .btn')`));
   check("simulated-data banner is shown", await ev(`document.body.textContent.includes('SIMULATED DATA')`));
   check("customers loaded into the picker", await ev(`[...document.querySelectorAll('header select option')].map(o => o.textContent).join(',').includes('Acme Retail')`));
@@ -45,16 +50,20 @@ try {
   check("the fix ran and was verified", inc?.status === "resolved" && inc?.verified === true, `${inc?.status} verified=${inc?.verified}`);
 
   // the detail view shows the audit trail as text
+  await go('/app/incidents');
   await until(`[...document.querySelectorAll('tr.row')].some(r => r.textContent.includes(${JSON.stringify(fault.incident_id)}))`);
   await ev(`[...document.querySelectorAll('tr.row')].find(r => r.textContent.includes(${JSON.stringify(fault.incident_id)})).click()`);
   check("detail view shows the human actor in the audit trail", await until(`document.querySelector('#detail')?.textContent.includes('human:Priya Shah')`));
 
   // customer filter + outcomes report
+  await go('/app/reports');
   await ev(`[...document.querySelectorAll('.cust')].find(b => b.textContent.includes('Acme Retail')).click()`);
   check("customer report appears when a customer is selected", await until(`document.body.textContent.includes('Customer outcomes report: Acme Retail')`));
 
   // untrusted text must stay text
   const evil = await (await post("/api/alerts", { customer_id: "acme-retail", alarm_name: "<img src=x onerror=window.__pwned=1>", resource_id: "c/s", metric: "<b>m</b>", value: 1, threshold: 1 })).json();
+  await ev(`(() => { const s = document.querySelector('header select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set.call(s,''); s.dispatchEvent(new Event('change',{bubbles:true})); })()`);
+  await go('/app/incidents');
   await until(`[...document.querySelectorAll('tr.row')].some(r => r.textContent.includes(${JSON.stringify(evil.incident_id)}))`);
   await ev(`[...document.querySelectorAll('tr.row')].find(r => r.textContent.includes(${JSON.stringify(evil.incident_id)})).click()`);
   await until(`document.querySelector('#detail h3')?.textContent.includes('INC-')`);

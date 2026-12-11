@@ -1,14 +1,5 @@
 // Static page content written by us (not from the API). Keep the claims here true: "in code" is not "deployed".
 
-export const TRACKS = [
-  { main: true, tag: "Our track", title: "Track 1: Run Your MSP Better",
-    body: "AI improves internal MSP operations with measurable efficiency gains. Nocturne takes over the slow part of incident response: finding the customer and resource, reading logs and metrics, recalling past fixes, and proposing the safe next step.",
-    points: ["Incident response and alert handling, end to end", "Measured: mean time to resolve, agent time, approval wait, automation rate", "Time saved is compared against manually timed baselines", "Works across many customer AWS accounts from one control plane"] },
-  { main: false, tag: "Supporting angle", title: "Track 2: Deliver AI-Driven Outcomes for Customers",
-    body: "The same data becomes something the MSP can show its own customers. Each customer gets an outcomes report, so the AI NOC reads as a service, not just an internal tool.",
-    points: ["Per-customer outcomes report: incidents handled, SLA compliance", "Engineer hours saved and estimated cost avoided", "We submit to one track: Track 1. This is the extension, not a second entry"] },
-];
-
 export const BUILT: [string, string, string][] = [
   ["bot", "Four specialist agents", "Triage, Investigator, Remediator and Reporter on Strands Agents with Amazon Bedrock, typed outputs, and a rule-based fallback if the model fails."],
   ["shield", "Safety layer", "Read-only agent tools, a three-action allow-list, blast-radius and confidence checks, one-time human approval, then verify and escalate."],
@@ -49,6 +40,6 @@ export const STEPS: [string, string][] = [
 export const FAQ: [string, string][] = [
   ["Can the agents change my infrastructure on their own?", "No. Agents only have read-only tools. A fix runs only after a named person approves it, using a separate, narrowly scoped write role, and only one of three allowed actions: restart a service, scale it out, or roll back a deployment."],
   ["What if the fix does not work?", "Nocturne polls the customer's alarms after the fix. If they do not clear, or the fix itself errors, it escalates to an engineer instead of retrying. If the model call fails, it falls back to rule-based triage."],
-  ["Are the numbers on this page real?", "Only when the badge at the top says live. In simulator mode incidents resolve in about a second, so time saved and cost avoided are not real impact. Real numbers need a deployed system and manually timed baselines."],
-  ["What stops a malicious log line from steering the agent?", "Logs and alerts are treated as untrusted. The prompts say so, but the real protection is structural: read-only tools, an action allow-list, a blast-radius check and human approval. This page renders all incident data as plain text."],
+  ["Are the numbers in the dashboard real?", "Only when the badge at the top says live. In simulator mode incidents resolve in about a second, so time saved and cost avoided are not real impact. Real numbers need a deployed system and manually timed baselines."],
+  ["What stops a malicious log line from steering the agent?", "Logs and alerts are treated as untrusted. The prompts say so, but the real protection is structural: read-only tools, an action allow-list, a blast-radius check and human approval. The dashboard renders all incident data as plain text."],
 ];

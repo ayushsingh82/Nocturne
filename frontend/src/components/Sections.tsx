@@ -1,33 +1,28 @@
-import { BUILT, FAQ, SERVICES, STATUS, STEPS, TRACKS } from "@/lib/content";
+import { BUILT, FAQ, SERVICES, STATUS, STEPS } from "@/lib/content";
 import { Icon } from "@/components/Icon";
+import { Brand } from "@/components/Logo";
 
 const Head = ({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) => (
   <div className="head"><p className="kicker">{kicker}</p><h2>{title}</h2>{sub && <p className="sub">{sub}</p>}</div>
 );
 
-export function ProjectSections() {
+export function Sections() {
   return (
     <>
-      <section className="s" id="project">
-        <Head kicker="Hackathon project" title="Tracks we cover" sub="AWS MSP AI hackathon. We submit to one track and show the second angle through the customer report." />
-        <div className="grid2">
-          {TRACKS.map((t) => (
-            <div key={t.title} className={`track${t.main ? " main" : ""}`}>
-              <span className={`tag2${t.main ? "" : " soft"}`}>{t.tag}</span><h3>{t.title}</h3><p>{t.body}</p>
-              <ul>{t.points.map((p) => <li key={p}><Icon name="check" />{p}</li>)}</ul>
-            </div>
-          ))}
-        </div>
+      <section className="s" id="how">
+        <Head kicker="How it works" title="From alarm to verified fix" />
+        <div className="steps">{STEPS.map(([t, b], n) => <div className="step" key={t}><div className="n">{n + 1}</div><h4>{t}</h4><p>{b}</p></div>)}</div>
+        <div className="arch"><Architecture /></div>
       </section>
 
-      <section className="s">
-        <Head kicker="What we made" title="Everything in the build" />
+      <section className="s" id="features">
+        <Head kicker="Features" title="What Nocturne does" />
         <div className="grid3">
           {BUILT.map(([ic, t, b]) => <div className="feat" key={t}><div className="iconbox"><Icon name={ic} /></div><h4>{t}</h4><p>{b}</p></div>)}
         </div>
       </section>
 
-      <section className="s">
+      <section className="s" id="services">
         <Head kicker="AWS services" title="Where each service is used" sub="Written in code is not the same as deployed. The status column says which is which." />
         <div className="card"><div className="tablewrap"><table className="svc"><tbody>
           {SERVICES.map((s) => <tr key={s.name}><td>{s.name}</td><td>{s.use}</td><td><span className={`chip ${s.tone}`}>{s.status}</span></td></tr>)}
@@ -35,12 +30,6 @@ export function ProjectSections() {
         <div className="card" style={{ marginTop: 20 }}><h3>Project status</h3>
           {STATUS.map((s) => <div className="statusrow" key={s.label}><span>{s.label}</span><span className={`chip ${s.tone}`}>{s.value}</span></div>)}
         </div>
-      </section>
-
-      <section className="s" id="how">
-        <Head kicker="How it works" title="From alarm to verified fix" />
-        <div className="steps">{STEPS.map(([t, b], n) => <div className="step" key={t}><div className="n">{n + 1}</div><h4>{t}</h4><p>{b}</p></div>)}</div>
-        <div className="arch"><Architecture /></div>
       </section>
 
       <section className="s" id="faq">
@@ -51,11 +40,31 @@ export function ProjectSections() {
   );
 }
 
+const FOOT: [string, [string, string][]][] = [
+  ["Product", [["Dashboard", "/app"], ["How it works", "#how"], ["Features", "#features"]]],
+  ["Platform", [["AWS services", "#services"], ["Safety questions", "#faq"], ["Simulator", "/app/simulator"]]],
+  ["Operate", [["Approvals", "/app/approvals"], ["Reports", "/app/reports"], ["Settings", "/app/settings"]]],
+];
+
 export function Footer() {
   return (
-    <footer><div className="wrap">
-      <div className="brand" style={{ color: "var(--ink)" }}><span className="mark"><Icon name="shield" /></span><span><strong>Nocturne</strong><small>AI NOC Agent</small></span></div>
-      <p>Built for the AWS MSP AI hackathon. Hackathon project, not a finished product. Not affiliated with or endorsed by Amazon or AWS. Icons and illustrations are original.</p>
+    <footer className="site"><div className="wrap">
+      <div className="cols">
+        <div className="about">
+          <div className="brand"><Brand /></div>
+          <p>Incident response for managed service providers. Agents investigate and propose, a named person approves, and every step is recorded.</p>
+        </div>
+        {FOOT.map(([title, links]) => (
+          <nav key={title} aria-label={title}>
+            <h4>{title}</h4>
+            {links.map(([label, href]) => <a key={label} href={href}>{label}</a>)}
+          </nav>
+        ))}
+      </div>
+      <div className="legal">
+        <span>© 2026 Nocturne</span>
+        <span>A working prototype, tested offline and not yet deployed. Not affiliated with or endorsed by Amazon or AWS.</span>
+      </div>
     </div></footer>
   );
 }

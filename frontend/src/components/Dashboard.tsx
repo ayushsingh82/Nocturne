@@ -10,16 +10,24 @@ import { Icon } from "@/components/Icon";
 export function Tiles({ s }: { s: Summary | null }) {
   if (!s) return <div className="tiles" aria-busy="true" />;
   const c = s.counts;
-  const items: [string, string | number, boolean?][] = [
-    ["Open incidents", c.open], ["Awaiting approval", c.awaiting_approval, c.awaiting_approval > 0], ["Resolved", c.resolved], ["Escalated", c.escalated + c.rejected],
-    ["Mean time to resolve", fmtS(s.mttr_seconds.mean)], ["Agent time", fmtS(s.agent_time_seconds_mean)], ["Approval wait", fmtS(s.approval_wait_seconds_mean)],
+  const main: [string, string | number, string, boolean?][] = [
+    ["Open incidents", c.open, "alert"], ["Awaiting approval", c.awaiting_approval, "shield", c.awaiting_approval > 0],
+    ["Resolved", c.resolved, "check"], ["Mean time to resolve", fmtS(s.mttr_seconds.mean), "clock"],
+  ];
+  const more: [string, string | number][] = [
+    ["Escalated", c.escalated + c.rejected], ["Agent time", fmtS(s.agent_time_seconds_mean)], ["Approval wait", fmtS(s.approval_wait_seconds_mean)],
     ["Time saved", `${s.impact.time_saved_hours.toFixed(2)} h`], ["Est. cost avoided", usd(s.impact.estimated_cost_avoided)],
     ["Automation rate", pct(s.rates.automation_rate)], ["SLA compliance", pct(s.rates.sla_compliance)], ["Memory-assisted", pct(s.rates.memory_assisted)],
   ];
   return (
-    <div className="tiles">
-      {items.map(([l, v, hot]) => <div key={l} className={`tile${hot ? " hot" : ""}`}><div className="l">{l}</div><div className="v">{v}</div></div>)}
-    </div>
+    <>
+      <div className="kpis">
+        {main.map(([l, v, icon, hot]) => (
+          <div key={l} className={`kpi${hot ? " hot" : ""}`}><span className="ki"><Icon name={icon} /></span><div className="v">{v}</div><div className="l">{l}</div></div>
+        ))}
+      </div>
+      <div className="stats">{more.map(([l, v]) => <div key={l}><span>{l}</span><strong>{v}</strong></div>)}</div>
+    </>
   );
 }
 
