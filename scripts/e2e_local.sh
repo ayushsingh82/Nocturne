@@ -17,8 +17,17 @@ if [ -z "$CHROME" ]; then
 fi
 [ -n "$CHROME" ] || { echo "no Chrome found: set CHROME=/path/to/chrome"; exit 2; }
 
+for port in "$API_PORT" "$WEB_PORT" "$CDP_PORT"; do   # an old server on a port would silently be tested instead of this build
+  curl -s -o /dev/null "http://127.0.0.1:$port" && { echo "port $port is already in use; stop that process or set API_PORT/WEB_PORT/CDP_PORT"; exit 2; }
+done
 TMP="$(mktemp -d)"; PIDS=()
-cleanup() { for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done; rm -rf "$TMP"; }
+cleanup() {
+  local rc=$?   # the result of the checks; tidying up must never change it
+  for p in "${PIDS[@]:-}"; do kill "$p" 2>/dev/null || true; done
+  wait 2>/dev/null || true   # Chrome keeps writing its profile until it has really exited
+  for _ in 1 2 3 4 5; do rm -rf "$TMP" 2>/dev/null && break; sleep 1; done   # its child processes can lag a moment
+  exit "$rc"
+}
 trap cleanup EXIT
 wait_for() { for _ in $(seq 1 60); do curl -fs "$1" >/dev/null 2>&1 && return 0; sleep 0.5; done; echo "timed out waiting for $1"; tail -20 "$TMP"/*.log; return 1; }
 
@@ -29,7 +38,7 @@ PIDS+=($!); wait_for "http://127.0.0.1:$API_PORT/healthz"
 echo "== frontend build + standalone server on :$WEB_PORT"
 (cd frontend && npm run build >"$TMP/build.log" 2>&1) || { tail -30 "$TMP/build.log"; exit 1; }
 mkdir -p "$TMP/web/.next" && cp -R frontend/.next/standalone/. "$TMP/web/" && cp -R frontend/.next/static "$TMP/web/.next/static"
-(cd "$TMP/web" && NOC_API_URL="http://127.0.0.1:$API_PORT" NODE_ENV=production PORT="$WEB_PORT" HOSTNAME=127.0.0.1 node server.js >"$TMP/web.log" 2>&1) &
+(cd "$TMP/web" && NOC_API_URL="http://127.0.0.1:$API_PORT" NODE_ENV=production PORT="$WEB_PORT" HOSTNAME=127.0.0.1 exec node server.js >"$TMP/web.log" 2>&1) &
 PIDS+=($!); wait_for "http://127.0.0.1:$WEB_PORT/"
 
 echo "== Chrome (headless) on :$CDP_PORT"
