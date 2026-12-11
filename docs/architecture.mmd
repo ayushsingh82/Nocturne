@@ -1,36 +1,18 @@
 flowchart LR
   subgraph CUST["Customer AWS account (one per customer)"]
-    APP["ECS Fargate service<br/>(sample app + ALB)"]
-    CWA["CloudWatch alarms<br/>noc-service-*"]
-    EB["EventBridge rule"]
-    FWD["Forwarder Lambda"]
-    RR["IAM role noc-read<br/>(read-only)"]
-    RW["IAM role noc-write<br/>(3 ECS actions)"]
-    APP -- "metrics, logs" --> CWA
-    CWA -- "ALARM" --> EB --> FWD
+    APP["ECS Fargate service + ALB"] --> CWA["CloudWatch alarms"] --> FWD["EventBridge + Lambda forwarder"]
+    RR["noc-read role (read-only)"]
+    RW["noc-write role (3 ECS actions)"]
   end
-
   subgraph MSP["MSP AWS account (control plane)"]
-    API["NOC API (FastAPI) on Fargate + ALB"]
-    WF["Incident workflow<br/>(state machine)"]
-    subgraph AG["Strands agents on Amazon Bedrock"]
-      TR["Triage"] --> IN["Investigator<br/>(read-only tools)"] --> RM["Remediator<br/>(proposes only)"] --> RP["Reporter"]
-    end
-    POL["Policy engine<br/>allow-list, blast radius, approval"]
-    MEM["Memory<br/>local + AgentCore Memory"]
-    DB[("Incidents + event log<br/>DynamoDB (SQLite locally)")]
-    DEVOPS["AWS DevOps Agent (optional)<br/>triggered via webhook, parallel"]
-    AN["Analytics -> dashboard API"]
-    API --> WF --> AG
-    WF --> POL
-    WF <--> MEM
-    WF --> DB --> AN
-    WF -. "parallel trigger" .-> DEVOPS
+    API["NOC API (FastAPI) on Fargate"] --> WF["Incident workflow + policy"]
+    WF --> AG["Strands agents on Amazon Bedrock<br/>Triage, Investigator, Remediator, Reporter"]
+    WF --> DB[("DynamoDB: incidents + events")]
+    WF <-.-> MEM["AgentCore Memory"]
+    WF -.-> DEVOPS["AWS DevOps Agent (optional)"]
   end
-
-  HUMAN(["Human engineer<br/>approve / reject"])
-  FWD -- "POST /api/alerts" --> API
-  IN -. "assume role (ExternalId)" .-> RR
+  DASH["Next.js dashboard"] --> API
+  HUMAN(["Human engineer"]) -- "approve / reject" --> DASH
+  FWD -- "alarm" --> API
+  AG -. "assume role + ExternalId" .-> RR
   WF -- "after approval only" --> RW
-  HUMAN -- "approve" --> API
-  AN --> DASH["Dashboard UI + customer report<br/>(served by the API)"]

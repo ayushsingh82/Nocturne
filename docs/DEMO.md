@@ -1,4 +1,24 @@
-# Demo video (about 3 minutes, public on YouTube)
+# Demo
+
+## Local walkthrough (works today, no AWS)
+
+Start it with `scripts/dev.sh`. Say at the start that the data is **simulated**; the dashboard shows that badge.
+
+| Time | Do | Say |
+|---|---|---|
+| 0:00 to 0:30 | Open http://localhost:3000 | An MSP engineer loses time investigating alarms across many customer accounts |
+| 0:30 to 0:50 | **Open app**, then **Simulator**, choose `bad_deploy` | A customer service just broke |
+| 0:50 to 1:40 | **Approvals**: read the root cause, evidence, proposed fix and risk | Agents have read-only tools. They propose and cannot execute |
+| 1:40 to 2:10 | **Approve**, type your name | A named person decides, and it is recorded |
+| 2:10 to 2:40 | **Incidents**, open the row: verified result, timeline, audit trail | Every step has an actor and a time |
+| 2:40 to 3:00 | **Reports**, pick the customer | What the MSP can show its customer |
+
+Run `memory_leak` and `traffic_spike` the same way for a restart and a scale out. To start clean, stop the servers and
+delete `/tmp/noc-dev.db`.
+
+---
+
+## Real demo video (needs the AWS deployment; about 3 minutes)
 
 Record against the DEPLOYED system only. Judges check that the demo shows the claimed impact.
 
